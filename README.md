@@ -9,6 +9,7 @@ A machine-learning temperature forecast for seven cities in Nepal's Terai plains
 - **Predicts daily high and low temperatures 1–5 days ahead** for Bhairahawa, Nepalgunj, Dhangadhi, Biratnagar, Janakpur, Birgunj and Bharatpur.
 - **Learns from 26 years of daily weather** (2000 to today) downloaded free from [NASA POWER](https://power.larc.nasa.gov/).
 - **Compares itself with real forecasts** from [Open-Meteo](https://open-meteo.com/) and [OpenWeatherMap](https://openweathermap.org/).
+- **Live location.** Press 📡 Live location to see yourself as a moving blue dot. The weather panel refreshes every time you move 500 m, so the forecast follows you on a trip.
 - **Interactive map of Nepal.** Search any town, switch between street and satellite views, click any spot (even your own house) and get its hourly forecast for the next 7 days, with a time slider.
 
 ## How accurate is it?

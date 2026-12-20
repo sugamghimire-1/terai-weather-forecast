@@ -90,6 +90,11 @@ footer{margin-top:24px;font-size:12px;color:var(--muted)}
 .results button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;padding:8px 12px;cursor:pointer}
 .results button:hover,.results button:focus-visible{background:color-mix(in srgb,var(--om) 12%,transparent);outline:none}
 .results small{color:var(--muted)}
+.live-dot{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 1px 4px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:no-preference){.live-dot{animation:livepulse 2s infinite}}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(26,115,232,.55),0 1px 4px rgba(0,0,0,.4)}70%{box-shadow:0 0 0 14px rgba(26,115,232,0),0 1px 4px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0),0 1px 4px rgba(0,0,0,.4)}}
+.btn[aria-pressed="true"]{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.live-status{font-size:12px;color:var(--muted);width:100%}
 .home-pin{font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .place-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .addr{font-size:13px;margin:-8px 0 12px;color:var(--fg)}
@@ -137,8 +142,10 @@ input[type=range]{width:100%;accent-color:var(--model);margin:6px 0}
       <div class="maptools">
         <input id="q" type="search" placeholder="Search a town or village in Nepal…" aria-label="Search places" autocomplete="off">
         <button class="btn" type="button" id="locate">📍 My location</button>
+        <button class="btn" type="button" id="live" aria-pressed="false">📡 Live location</button>
         <button class="btn" type="button" id="gohome" hidden>🏠 My home</button>
         <div class="results" id="results" hidden></div>
+        <div class="live-status" id="live-status" hidden></div>
       </div>
       <div id="map"></div>
       <p class="hint" id="maphint"></p>
@@ -417,6 +424,49 @@ $('locate').addEventListener('click', () => {
     err => { $('maphint').textContent = `Could not get your location (${err.message}). Search for your town instead, then click your house.`; },
     {enableHighAccuracy: true, timeout: 15000});
 });
+
+/* ---------- Live location: follows you as you move ---------- */
+const LIVE = {watch: null, dot: null, ring: null, last: null, follow: true};
+const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLat = (b[0]-a[0])*r, dLon = (b[1]-a[1])*r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+function stopLive(msg) {
+  if (LIVE.watch != null) navigator.geolocation.clearWatch(LIVE.watch);
+  LIVE.watch = null; LIVE.last = null;
+  if (LIVE.dot) { LIVE.dot.remove(); LIVE.dot = null; }
+  if (LIVE.ring) { LIVE.ring.remove(); LIVE.ring = null; }
+  $('live').setAttribute('aria-pressed', 'false'); $('live').textContent = '📡 Live location';
+  $('live-status').hidden = !msg; $('live-status').textContent = msg || '';
+}
+function startLive() {
+  if (!navigator.geolocation) { $('live-status').hidden = false; $('live-status').textContent = 'This browser cannot share its location.'; return; }
+  if (!map) return;
+  $('live').setAttribute('aria-pressed', 'true'); $('live').textContent = '📡 Live: on';
+  $('live-status').hidden = false; $('live-status').textContent = 'Waiting for your location… allow it when the browser asks.';
+  LIVE.follow = true;
+  LIVE.watch = navigator.geolocation.watchPosition(pos => {
+    const {latitude: lat, longitude: lon, accuracy} = pos.coords;
+    const ll = [lat, lon];
+    if (!LIVE.dot) {
+      LIVE.ring = L.circle(ll, {radius: accuracy, color: '#1a73e8', weight: 1, fillColor: '#1a73e8', fillOpacity: .12, interactive: false}).addTo(map);
+      LIVE.dot = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="live-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8]}), zIndexOffset: 2000}).addTo(map);
+      LIVE.dot.bindTooltip('You (live)');
+      LIVE.dot.on('click', () => pickPlace(lat, lon, 'You are here (live)', {noPin: true}));
+      map.setView(ll, 16);
+    } else {
+      LIVE.dot.setLatLng(ll); LIVE.ring.setLatLng(ll).setRadius(accuracy);
+      if (LIVE.follow) map.panTo(ll, {animate: true});
+    }
+    // Refresh the weather only when you have moved 500 m or more, so the forecast service isn't flooded.
+    if (!LIVE.last || distM(LIVE.last, ll) >= 500) { LIVE.last = ll; pickPlace(lat, lon, 'You are here (live)', {noPin: true}); }
+    $('live-status').textContent = `Tracking you live · accurate to about ${Math.round(accuracy)} m · updated ${new Date(pos.timestamp).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'})}`
+      + (LIVE.follow ? '' : ' · map not following (press Live again to stop)');
+  }, err => {
+    stopLive(err.code === 1 ? 'Location permission was denied. Allow it in your browser settings (the icon left of the address bar) and try again.'
+                            : `Could not get your location (${err.message}).`);
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+}
+$('live').addEventListener('click', () => (LIVE.watch == null ? startLive() : stopLive()));
+if (map) map.on('dragstart', () => { if (LIVE.watch != null) LIVE.follow = false; });
 
 let qTimer;
 $('q').addEventListener('input', () => {
