@@ -73,7 +73,7 @@ Then open `index.html` in your browser, or commit and push it to update the live
 - Historical weather: [NASA POWER](https://power.larc.nasa.gov/)
 - Forecasts: [Open-Meteo](https://open-meteo.com/) (free, no key) and [OpenWeatherMap](https://openweathermap.org/)
 - Province borders: [geoBoundaries](https://www.geoboundaries.org/) (CC BY 4.0)
-- Map: [Leaflet](https://leafletjs.com/), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © CARTO, satellite imagery © Esri
+- Map: [Leaflet](https://leafletjs.com/), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, satellite imagery © Esri
 - Place search: Open-Meteo Geocoding; addresses: OpenStreetMap Nominatim
 
 ## Note
