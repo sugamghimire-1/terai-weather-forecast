@@ -1,0 +1,13 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+
+# downloaded / generated caches
+data_*.csv
+forecast_*.csv
+vendor/provinces.geojson
+vendor/nepal.geo.json
+dashboard_data/docs/

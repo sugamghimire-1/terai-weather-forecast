@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terai forecast</title>
+<style>/*__LEAFLET_CSS__*/</style>
+<script>/*__LEAFLET_JS__*/</script>
+<style>
+:root{
+  --bg:#f6f3ee; --panel:#ffffff; --fg:#1d1b18; --muted:#6f6a62; --line:#e6e0d6;
+  --model:#d9622b; --om:#2f7d9b; --owm:#8a5cc2; --good:#2e8b57; --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(40,30,10,.06);
+  --hot:#e4572e; --cool:#3a86c8;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141311;--panel:#1d1c19;--fg:#efeae2;--muted:#a39d93;--line:#2e2c28;
+  --model:#f0844f;--om:#5bb3d4;--owm:#b28be6;--good:#5fc48a;--shadow:none}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 20px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0}
+.lede{color:var(--muted);margin:8px 0 0;max-width:620px}
+.lede b{color:var(--fg);font-weight:600}
+.stamp{font-size:12px;color:var(--muted);text-align:right}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 24px}
+.pill{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+.pill:hover{border-color:var(--muted)}
+.pill[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.pill:focus-visible{outline:2px solid var(--model);outline-offset:2px}
+.grid{display:grid;gap:16px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.src{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.temps{display:flex;align-items:baseline;gap:14px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.hi{font-family:Georgia,serif;font-size:44px;line-height:1;color:var(--hot)}
+.lo{font-family:Georgia,serif;font-size:26px;color:var(--cool)}
+.unit{font-size:13px;color:var(--muted)}
+.sub{font-size:13px;color:var(--muted);margin:0}
+.two{grid-template-columns:1.6fr 1fr}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+h2{font-size:16px;margin:0 0 2px;font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0 0 14px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.axis text{fill:var(--muted);font-size:12px}
+.grid-line{stroke:var(--line)}
+.today-band{fill:var(--fg);opacity:.05}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--panel);background-clip:padding-box;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.12);white-space:nowrap;opacity:0;transition:opacity .1s}
+.tip b{display:block;margin-bottom:4px}
+.tip div{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.tip span.v{color:var(--fg);font-variant-numeric:tabular-nums;margin-left:auto;padding-left:12px}
+.acc-row{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;margin:10px 0}
+.acc-day{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:9px;border-radius:5px;margin:3px 0}
+.bar-wrap{position:relative}
+.bar-lbl{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.toggle button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:4px 12px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.win{font-size:13px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted)}
+.win b{color:var(--good)}
+.table-wrap{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;color:var(--muted);font-weight:600}
+thead tr.grp th{border-bottom:0;padding-bottom:0}
+tr.is-today td{background:color-mix(in srgb,var(--model) 8%,transparent);font-weight:600}
+tr.past td{color:var(--muted)}
+td.na{color:var(--line)}
+footer{margin-top:24px;font-size:12px;color:var(--muted)}
+.mapgrid{grid-template-columns:1.4fr 1fr;margin-bottom:16px}
+@media (max-width:860px){.mapgrid{grid-template-columns:1fr}}
+#map{height:420px;border-radius:10px;border:1px solid var(--line);z-index:0;background:var(--line)}
+.leaflet-container{font:inherit}
+.leaflet-interactive:focus{outline:none}
+.leaflet-control-layers-toggle{background-image:none!important;width:auto!important;height:auto!important;padding:6px 10px;font-size:13px;color:#1d1b18;text-decoration:none}
+.leaflet-control-layers-toggle::after{content:"🗺️ Map type"}
+.leaflet-control-layers-expanded .leaflet-control-layers-list{color:#1d1b18}
+.maptools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;position:relative}
+.maptools input{flex:1;min-width:180px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px}
+.maptools input:focus-visible{outline:2px solid var(--om);outline-offset:1px}
+.results{position:absolute;top:38px;left:0;right:0;z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);overflow:hidden}
+.results button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;padding:8px 12px;cursor:pointer}
+.results button:hover,.results button:focus-visible{background:color-mix(in srgb,var(--om) 12%,transparent);outline:none}
+.results small{color:var(--muted)}
+.home-pin{font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.place-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.addr{font-size:13px;margin:-8px 0 12px;color:var(--fg)}
+.city-pin{width:14px;height:14px;border-radius:50%;background:var(--model);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.city-pin.on{width:18px;height:18px;margin:-2px 0 0 -2px;background:var(--fg)}
+.me-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--om);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.place h3{margin:0;font-size:18px;font-weight:600}
+.place .coords{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.now{display:flex;align-items:center;gap:14px;margin-bottom:4px}
+.now .icon{font-size:40px;line-height:1}
+.now .t{font-family:Georgia,serif;font-size:52px;line-height:1;font-variant-numeric:tabular-nums}
+.now .cond{font-size:14px}
+.now .when{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat b{font-size:16px;font-variant-numeric:tabular-nums;font-weight:600}
+.slider-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--model);margin:6px 0}
+.spark svg{display:block;width:100%;height:auto}
+.empty{color:var(--muted);font-size:14px;padding:30px 0;text-align:center}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Terai, Nepal · daily temperature</p>
+      <h1>Terai temperature forecast</h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </header>
+
+  <nav class="pills" id="pills" aria-label="City"></nav>
+
+  <section class="grid cards" id="cards"></section>
+
+  <div class="grid mapgrid">
+    <section class="card">
+      <h2>Weather anywhere in Nepal</h2>
+      <p class="note">Zoom in to street level, switch to Satellite (top right) to spot your house, then click it. Orange dots are the 7 cities our model covers.</p>
+      <div class="maptools">
+        <input id="q" type="search" placeholder="Search a town or village in Nepal…" aria-label="Search places" autocomplete="off">
+        <button class="btn" type="button" id="locate">📍 My location</button>
+        <button class="btn" type="button" id="gohome" hidden>🏠 My home</button>
+        <div class="results" id="results" hidden></div>
+      </div>
+      <div id="map"></div>
+      <p class="hint" id="maphint"></p>
+    </section>
+    <section class="card place" id="place">
+      <div class="empty" id="place-empty">Click the map to pick a place.</div>
+      <div id="place-body" hidden>
+        <h3 id="p-name"></h3>
+        <div class="coords" id="p-coords"></div>
+        <div class="addr" id="p-addr"></div>
+        <div class="now">
+          <div class="icon" id="p-icon"></div>
+          <div><div class="t" id="p-temp"></div></div>
+          <div><div class="cond" id="p-cond"></div><div class="when" id="p-when"></div></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><small>Feels like</small><b id="p-feels"></b></div>
+          <div class="stat"><small>Chance of rain</small><b id="p-rain"></b></div>
+          <div class="stat"><small>Humidity</small><b id="p-hum"></b></div>
+          <div class="stat"><small>Wind</small><b id="p-wind"></b></div>
+          <div class="stat"><small>Day high / low</small><b id="p-day"></b></div>
+          <div class="stat"><small>Our model (day)</small><b id="p-model"></b></div>
+        </div>
+        <label for="p-slider" class="slider-lbl"><span>Pick a time</span><span id="p-slider-val"></span></label>
+        <input type="range" id="p-slider" min="0" max="167" step="1" value="0">
+        <div class="slider-lbl"><span id="p-start"></span><span id="p-end"></span></div>
+        <div class="spark" id="p-spark"></div>
+        <div class="place-actions">
+          <button class="btn" type="button" id="p-now">Jump to now</button>
+          <button class="btn" type="button" id="p-home">🏠 Save as my home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>Next days, three forecasts</h2>
+      <p class="note">Solid lines are daytime highs, dashed are night lows. Hover for values.</p>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+    </section>
+    <section class="card">
+      <h2>How good is our model?</h2>
+      <p class="note">Average error (°C) on 2024–2026 days it never saw, against simply guessing "same as today". Shorter is better.</p>
+      <div class="toggle" role="group" aria-label="Temperature">
+        <button type="button" data-t="tmax" aria-pressed="true">Highs</button>
+        <button type="button" data-t="tmin" aria-pressed="false">Lows</button>
+      </div>
+      <div id="acc"></div>
+      <div class="legend" style="margin-top:6px"><span><i class="dot" style="background:var(--model)"></i>Our model</span><span><i class="dot" style="background:var(--line)"></i>"Same as today"</span></div>
+      <p class="win" id="win"></p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Forecast table</h2>
+    <p class="note">°C. Our model starts from the last day of NASA data, which runs about 3 days behind.</p>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr class="grp"><th></th><th colspan="2" style="color:var(--model)">Our model</th><th colspan="2" style="color:var(--om)">Open-Meteo</th><th colspan="2" style="color:var(--owm)">OpenWeatherMap</th></tr>
+        <tr><th>Date</th><th>High</th><th>Low</th><th>High</th><th>Low</th><th>High</th><th>Low</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = __DATA__;
+const SRC = [
+  {k:'model', name:'Our model', c:'var(--model)', note:'Learned from 26 years of NASA POWER data'},
+  {k:'openmeteo', name:'Open-Meteo', c:'var(--om)', note:'Physics-based weather model'},
+  {k:'owm', name:'OpenWeatherMap', c:'var(--owm)', note:'Today\u2019s low covers only the hours left'}
+];
+const cities = [...new Set(DATA.forecast.map(r => r.city))];
+const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kathmandu'}).format(new Date());
+const state = {city: cities[0], t: 'tmax'};
+const f1 = v => v == null ? '–' : (+v).toFixed(1);
+const dLabel = (s, o={weekday:'short', month:'short', day:'numeric'}) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', {...o, timeZone:'UTC'});
+const el = (tag, attrs={}, ...kids) => { const e = document.createElement(tag); for (const [a,v] of Object.entries(attrs)) a === 'style' ? e.style.cssText = v : e.setAttribute(a, v); e.append(...kids); return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs={}) => { const e = document.createElementNS(NS, tag); for (const [a,v] of Object.entries(attrs)) e.setAttribute(a, v); return e; };
+
+document.getElementById('stamp').textContent = `Data made ${new Date(DATA.made).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}`;
+document.getElementById('foot').textContent = 'Sources: NASA POWER (history), Open-Meteo and OpenWeatherMap (forecasts). Model: gradient boosting on the past 7 days of temperature, rain and humidity.';
+
+const pills = document.getElementById('pills');
+cities.forEach(c => {
+  const b = el('button', {class:'pill', type:'button', 'aria-pressed': String(c === state.city)}, c);
+  b.onclick = () => { state.city = c; pills.querySelectorAll('.pill').forEach(p => p.setAttribute('aria-pressed', String(p === b))); render(); };
+  pills.append(b);
+});
+document.querySelectorAll('.toggle button').forEach(b => b.onclick = () => {
+  state.t = b.dataset.t;
+  document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderAcc();
+});
+document.getElementById('legend').append(...SRC.map(s => el('span', {}, el('i', {class:'dot', style:`background:${s.c}`}), s.name)));
+
+function rows() { return DATA.forecast.filter(r => r.city === state.city).sort((a,b) => a.date.localeCompare(b.date)); }
+
+function render() {
+  const rs = rows();
+  const t = rs.find(r => r.date === today) || {};
+  const lede = document.getElementById('lede');
+  lede.replaceChildren(
+    `Today in ${state.city}, expect a high around `, el('b', {}, `${f1(t.openmeteo_max ?? t.model_max)}°C`),
+    ` and a low near `, el('b', {}, `${f1(t.openmeteo_min ?? t.model_min)}°C`),
+    `. Our model says ${f1(t.model_max)}° / ${f1(t.model_min)}°.`);
+  document.getElementById('cards').replaceChildren(...SRC.map(s => el('div', {class:'card'},
+    el('div', {class:'src'}, el('i', {class:'dot', style:`background:${s.c}`}), `${s.name} · today`),
+    el('div', {class:'temps'},
+      el('span', {class:'hi'}, `${f1(t[s.k+'_max'])}°`),
+      el('span', {class:'lo'}, `${f1(t[s.k+'_min'])}°`),
+      el('span', {class:'unit'}, 'high / low')),
+    el('p', {class:'sub'}, s.note))));
+  renderChart(rs); renderAcc(); renderTable(rs);
+}
+
+function renderChart(rs) {
+  const box = document.getElementById('chart');
+  const W = Math.max(320, box.clientWidth), H = 300, m = {t:14, r:16, b:30, l:38};
+  const dates = rs.map(r => r.date);
+  const vals = rs.flatMap(r => SRC.flatMap(s => [r[s.k+'_max'], r[s.k+'_min']])).filter(v => v != null);
+  const lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1);
+  const X = i => m.l + (dates.length < 2 ? 0 : i * (W - m.l - m.r) / (dates.length - 1));
+  const Y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
+  const svg = sv('svg', {viewBox:`0 0 ${W} ${H}`, role:'img', 'aria-label':`Forecast highs and lows for ${state.city}`});
+  const ti = dates.indexOf(today);
+  const step = (W - m.l - m.r) / Math.max(1, dates.length - 1);
+  if (ti >= 0) svg.append(sv('rect', {class:'today-band', x: X(ti) - step/2, y: m.t, width: step, height: H - m.t - m.b}));
+  const g = sv('g', {class:'axis'});
+  const tickStep = Math.ceil((hi - lo) / 5);
+  for (let v = lo; v <= hi; v += tickStep) {
+    g.append(sv('line', {class:'grid-line', x1:m.l, x2:W-m.r, y1:Y(v), y2:Y(v)}));
+    const tx = sv('text', {x:m.l - 8, y:Y(v) + 4, 'text-anchor':'end'}); tx.textContent = `${v}°`; g.append(tx);
+  }
+  const every = Math.ceil(dates.length / Math.max(2, Math.floor((W - m.l - m.r) / 70)));
+  dates.forEach((d, i) => {
+    if (i % every) return;
+    const anchor = i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle';
+    const tx = sv('text', {x:X(i), y:H - 8, 'text-anchor':anchor}); tx.textContent = d === today ? 'Today' : dLabel(d, {day:'numeric', month:'short'}); g.append(tx);
+  });
+  svg.append(g);
+  SRC.forEach(s => ['max','min'].forEach(k => {
+    const pts = rs.map((r, i) => r[`${s.k}_${k}`] == null ? null : [X(i), Y(r[`${s.k}_${k}`])]).filter(Boolean);
+    if (!pts.length) return;
+    svg.append(sv('path', {d: 'M' + pts.map(p => p.join(',')).join('L'), fill:'none', stroke:s.c, 'stroke-width':2.5, 'stroke-linejoin':'round', 'stroke-linecap':'round', 'stroke-dasharray': k === 'min' ? '6 5' : ''}));
+    pts.forEach(p => svg.append(sv('circle', {cx:p[0], cy:p[1], r:3.5, fill:'var(--panel)', stroke:s.c, 'stroke-width':2})));
+  }));
+  const guide = sv('line', {y1:m.t, y2:H-m.b, stroke:'var(--muted)', 'stroke-dasharray':'2 3', opacity:0}); svg.append(guide);
+  const tip = el('div', {class:'tip'});
+  const hit = sv('rect', {x:m.l - step/2, y:0, width:W - m.l - m.r + step, height:H, fill:'transparent'});
+  hit.addEventListener('pointermove', e => {
+    const r0 = svg.getBoundingClientRect(), px = (e.clientX - r0.left) * W / r0.width;
+    const i = Math.max(0, Math.min(dates.length - 1, Math.round((px - m.l) / step)));
+    const r = rs[i];
+    guide.setAttribute('x1', X(i)); guide.setAttribute('x2', X(i)); guide.setAttribute('opacity', 1);
+    tip.replaceChildren(el('b', {}, dLabel(r.date) + (r.date === today ? ' · today' : '')),
+      ...SRC.map(s => el('div', {}, el('i', {class:'dot', style:`background:${s.c}`}), s.name, el('span', {class:'v'}, `${f1(r[s.k+'_max'])}° / ${f1(r[s.k+'_min'])}°`))));
+    tip.style.opacity = 1;
+    const sx = X(i) * r0.width / W, tw = tip.offsetWidth;
+    tip.style.left = (sx + 14 + tw > r0.width ? sx - 14 - tw : sx + 14) + 'px';
+    tip.style.top = '8px';
+  });
+  hit.addEventListener('pointerleave', () => { tip.style.opacity = 0; guide.setAttribute('opacity', 0); });
+  svg.append(hit);
+  box.replaceChildren(svg, tip);
+}
+
+function renderAcc() {
+  const rs = DATA.accuracy.filter(r => r.city === state.city && r.target === state.t);
+  const max = Math.max(...rs.flatMap(r => [r.model_mae, r.naive_mae]));
+  document.getElementById('acc').replaceChildren(...rs.map(r => el('div', {class:'acc-row'},
+    el('div', {class:'acc-day'}, `+${r.days_ahead}d`),
+    el('div', {class:'bar-wrap'},
+      el('div', {class:'bar', style:`width:${r.model_mae / max * 100}%;background:var(--model)`}),
+      el('div', {class:'bar', style:`width:${r.naive_mae / max * 100}%;background:var(--line)`}),
+      el('div', {class:'bar-lbl'}, `${r.model_mae.toFixed(2)}° vs ${r.naive_mae.toFixed(2)}°`)))));
+  const five = rs.find(r => r.days_ahead === 5);
+  const pct = five ? Math.round((1 - five.model_mae / five.naive_mae) * 100) : 0;
+  document.getElementById('win').replaceChildren('Five days out, our model\u2019s error is ', el('b', {}, `${pct}% smaller`), ' than guessing no change.');
+}
+
+function renderTable(rs) {
+  document.getElementById('tbody').replaceChildren(...rs.map(r => {
+    const tr = el('tr', {class: r.date === today ? 'is-today' : r.date < today ? 'past' : ''},
+      el('td', {}, dLabel(r.date) + (r.date === today ? ' · today' : '')));
+    ['model_max','model_min','openmeteo_max','openmeteo_min','owm_max','owm_min'].forEach(c =>
+      tr.append(el('td', r[c] == null ? {class:'na'} : {}, f1(r[c]))));
+    return tr;
+  }));
+}
+
+render();
+
+/* ---------- Map + any-place forecast ---------- */
+const WMO = {0:['☀️','Clear sky'],1:['🌤️','Mainly clear'],2:['⛅','Partly cloudy'],3:['☁️','Overcast'],45:['🌫️','Fog'],48:['🌫️','Freezing fog'],
+  51:['🌦️','Light drizzle'],53:['🌦️','Drizzle'],55:['🌧️','Heavy drizzle'],61:['🌦️','Light rain'],63:['🌧️','Rain'],65:['🌧️','Heavy rain'],
+  71:['🌨️','Light snow'],73:['🌨️','Snow'],75:['❄️','Heavy snow'],80:['🌦️','Rain showers'],81:['🌧️','Rain showers'],82:['⛈️','Violent showers'],
+  95:['⛈️','Thunderstorm'],96:['⛈️','Thunderstorm, hail'],99:['⛈️','Thunderstorm, hail']};
+const P = {hourly:null, place:null};
+const $ = id => document.getElementById(id);
+const nowIndex = () => {
+  const nowStr = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kathmandu',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T').slice(0,13);
+  const i = P.hourly.time.findIndex(t => t.slice(0,13) === nowStr);
+  return Math.max(0, i);
+};
+const fmtTime = t => new Date(t + ':00Z').toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
+function nearestCity(lat, lon) {
+  let best = null;
+  for (const [c, [a, b]] of Object.entries(DATA.cities)) {
+    const d = Math.hypot(lat - a, (lon - b) * Math.cos(lat * Math.PI / 180)) * 111;
+    if (!best || d < best.d) best = {c, d};
+  }
+  return best;
+}
+
+let map, mePin, homePin;
+const cityPins = {};
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}, set(k,v){try{localStorage.setItem(k, JSON.stringify(v))}catch{}}};
+if (window.L) {
+  map = L.map('map', {zoomSnap:0.25, maxBounds:[[24,78],[32,91]], minZoom:6, maxZoom:19}).setView([28.2, 84.1], 7);
+  const streets = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    {maxZoom:19, subdomains:'abcd', attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
+  const satellite = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom:19})]);
+  streets.addTo(map);
+  const css = getComputedStyle(document.documentElement);
+  const provinces = L.geoJSON(DATA.provinces, {
+    style: () => ({color: css.getPropertyValue('--model').trim(), weight: 1.5, opacity: .7, fillOpacity: 0}),
+    interactive: false
+  }).addTo(map);
+  L.control.layers({'Streets': streets, 'Satellite': satellite}, {'Province borders': provinces}, {position:'topright'}).addTo(map);
+  L.control.scale({imperial:false}).addTo(map);
+  map.fitBounds(provinces.getBounds(), {padding: [6, 6]});
+  Object.entries(DATA.cities).forEach(([c, [lat, lon]]) => {
+    const m = L.marker([lat, lon], {icon: L.divIcon({className:'', html:'<div class="city-pin"></div>', iconSize:[14,14], iconAnchor:[7,7]}), title:c}).addTo(map);
+    m.bindTooltip(c);
+    m.on('click', () => { selectCity(c); pickPlace(lat, lon, c, {noPin:true}); });
+    cityPins[c] = m;
+  });
+  map.on('click', e => pickPlace(e.latlng.lat, e.latlng.lng));
+  $('maphint').textContent = 'Tip: zoom to street level (scroll or + / −), switch to Satellite, click your roof, then press "Save as my home".';
+} else {
+  $('map').replaceChildren(el('div', {class:'empty'}, 'The map could not load.'));
+}
+
+function showHome(h) {
+  if (!map || !h) return;
+  if (homePin) homePin.remove();
+  homePin = L.marker([h.lat, h.lon], {icon: L.divIcon({className:'', html:'<div class="home-pin">🏠</div>', iconSize:[28,28], iconAnchor:[14,24]}), zIndexOffset:1000}).addTo(map);
+  homePin.bindTooltip('My home');
+  homePin.on('click', () => pickPlace(h.lat, h.lon, 'My home', {noPin:true}));
+  $('gohome').hidden = false;
+}
+$('gohome').addEventListener('click', () => { const h = store.get('terai-home'); if (h) { map.setView([h.lat, h.lon], 17); pickPlace(h.lat, h.lon, 'My home', {noPin:true}); } });
+$('p-home').addEventListener('click', () => {
+  const h = {lat: P.place.lat, lon: P.place.lon};
+  store.set('terai-home', h); showHome(h);
+  if (mePin) { mePin.remove(); mePin = null; }
+  P.place.name = 'My home'; $('p-name').textContent = 'My home';
+  $('p-home').textContent = '✓ Saved as home';
+});
+
+$('locate').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('maphint').textContent = 'Your browser cannot share its location.'; return; }
+  $('maphint').textContent = 'Finding your location… allow it when the browser asks.';
+  navigator.geolocation.getCurrentPosition(
+    pos => { const {latitude:lat, longitude:lon, accuracy} = pos.coords; map.setView([lat, lon], 17); pickPlace(lat, lon, 'You are here');
+             $('maphint').textContent = `Located within about ${Math.round(accuracy)} m. Click your exact house to move the pin.`; },
+    err => { $('maphint').textContent = `Could not get your location (${err.message}). Search for your town instead, then click your house.`; },
+    {enableHighAccuracy: true, timeout: 15000});
+});
+
+let qTimer;
+$('q').addEventListener('input', () => {
+  clearTimeout(qTimer);
+  const q = $('q').value.trim();
+  if (q.length < 2) { $('results').hidden = true; return; }
+  qTimer = setTimeout(async () => {
+    try {
+      const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=6&countryCode=NP&name=${encodeURIComponent(q)}`)).json();
+      const res = j.results || [];
+      $('results').replaceChildren(...(res.length ? res.map(r => {
+        const b = el('button', {type:'button'}, r.name, ' ', el('small', {}, [r.admin2, r.admin1].filter(Boolean).join(', ')));
+        b.onclick = () => { $('results').hidden = true; $('q').value = r.name; map.setView([r.latitude, r.longitude], 14); pickPlace(r.latitude, r.longitude, r.name); };
+        return b;
+      }) : [el('div', {class:'empty', style:'padding:10px'}, 'No places found.')]));
+      $('results').hidden = false;
+    } catch { $('results').replaceChildren(el('div', {class:'empty', style:'padding:10px'}, 'Search needs internet.')); $('results').hidden = false; }
+  }, 300);
+});
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('results').querySelector('button')?.click(); if (e.key === 'Escape') $('results').hidden = true; });
+document.addEventListener('click', e => { if (!e.target.closest('.maptools')) $('results').hidden = true; });
+
+async function lookupAddress(lat, lon) {
+  $('p-addr').textContent = '';
+  try {
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=en&lat=${lat}&lon=${lon}`)).json();
+    if (P.place && P.place.lat === lat && j.display_name) $('p-addr').textContent = '📍 ' + j.display_name.split(',').slice(0, 4).join(',');
+  } catch {}
+}
+
+function selectCity(c) {
+  state.city = c;
+  pills.querySelectorAll('.pill').forEach(p => p.setAttribute('aria-pressed', String(p.textContent === c)));
+  render();
+}
+function markCity() {
+  Object.entries(cityPins).forEach(([c, m]) => { const d = m.getElement()?.firstChild; if (d) d.classList.toggle('on', c === state.city); });
+}
+
+async function pickPlace(lat, lon, name, opts = {}) {
+  if (mePin) mePin.remove();
+  $('p-home').textContent = '🏠 Save as my home';
+  if (map && !opts.noPin) mePin = L.marker([lat, lon], {icon: L.divIcon({className:'', html:'<div class="me-pin"></div>', iconSize:[22,22], iconAnchor:[11,22]})}).addTo(map);
+  const near = nearestCity(lat, lon);
+  P.place = {lat, lon, name: name || (near.d < 15 ? `Near ${near.c}` : 'Your pin'), near};
+  lookupAddress(lat, lon);
+  $('place-empty').hidden = false; $('place-empty').textContent = 'Loading forecast…'; $('place-body').hidden = true;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=Asia%2FKathmandu&forecast_days=7`
+    + '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,wind_speed_10m,weather_code'
+    + '&daily=temperature_2m_max,temperature_2m_min';
+  try {
+    const j = await (await fetch(url)).json();
+    if (!j.hourly) throw new Error(j.reason || 'No data');
+    P.hourly = j.hourly; P.daily = j.daily; P.elev = j.elevation;
+  } catch (e) {
+    $('place-empty').textContent = 'Could not load the forecast. Check your internet connection.';
+    return;
+  }
+  $('place-empty').hidden = true; $('place-body').hidden = false;
+  $('p-name').textContent = P.place.name;
+  $('p-coords').textContent = `${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E · ${Math.round(P.elev)} m above sea level`
+    + (name ? '' : ` · ${Math.round(near.d)} km from ${near.c}`);
+  const sl = $('p-slider');
+  sl.max = P.hourly.time.length - 1;
+  sl.value = nowIndex();
+  $('p-start').textContent = fmtTime(P.hourly.time[0]).split(',')[0];
+  $('p-end').textContent = fmtTime(P.hourly.time.at(-1)).split(',')[0];
+  showHour();
+}
+
+function showHour() {
+  const i = +$('p-slider').value, h = P.hourly, t = h.time[i], day = t.slice(0,10);
+  const [icon, cond] = WMO[h.weather_code[i]] || ['🌡️', 'Unknown'];
+  $('p-icon').textContent = icon;
+  $('p-temp').textContent = `${Math.round(h.temperature_2m[i])}°`;
+  $('p-cond').textContent = cond;
+  $('p-when').textContent = i === nowIndex() ? `${fmtTime(t)} · now` : fmtTime(t);
+  $('p-slider-val').textContent = fmtTime(t);
+  $('p-feels').textContent = `${h.apparent_temperature[i].toFixed(1)}°C`;
+  $('p-rain').textContent = h.precipitation_probability[i] == null ? '–' : `${h.precipitation_probability[i]}%`;
+  $('p-hum').textContent = `${h.relative_humidity_2m[i]}%`;
+  $('p-wind').textContent = `${Math.round(h.wind_speed_10m[i])} km/h`;
+  const di = P.daily.time.indexOf(day);
+  $('p-day').textContent = di < 0 ? '–' : `${f1(P.daily.temperature_2m_max[di])}° / ${f1(P.daily.temperature_2m_min[di])}°`;
+  const near = P.place.near;
+  const mr = near.d < 40 ? DATA.forecast.find(r => r.city === near.c && r.date === day) : null;
+  $('p-model').textContent = mr && mr.model_max != null ? `${f1(mr.model_max)}° / ${f1(mr.model_min)}°` : (near.d < 40 ? 'beyond 5 days' : 'not covered');
+  drawSpark(i);
+}
+
+function drawSpark(sel) {
+  const box = $('p-spark'), h = P.hourly.temperature_2m;
+  const W = Math.max(260, box.clientWidth), H = 70, pad = 4;
+  const lo = Math.min(...h), hi = Math.max(...h);
+  const X = i => pad + i * (W - 2*pad) / (h.length - 1), Y = v => pad + (hi - v) * (H - 2*pad - 12) / (hi - lo || 1);
+  const svg = sv('svg', {viewBox:`0 0 ${W} ${H}`, role:'img', 'aria-label':'Hourly temperature for the next 7 days'});
+  P.daily.time.forEach((d, k) => { if (k) svg.append(sv('line', {x1:X(k*24), x2:X(k*24), y1:0, y2:H-12, stroke:'var(--line)'})); });
+  svg.append(sv('path', {d:'M' + h.map((v,i) => `${X(i)},${Y(v)}`).join('L'), fill:'none', stroke:'var(--om)', 'stroke-width':1.8}));
+  svg.append(sv('line', {x1:X(sel), x2:X(sel), y1:0, y2:H-12, stroke:'var(--model)', 'stroke-width':1.5}));
+  svg.append(sv('circle', {cx:X(sel), cy:Y(h[sel]), r:4.5, fill:'var(--model)', stroke:'var(--panel)', 'stroke-width':2}));
+  P.daily.time.forEach((d, k) => { const tx = sv('text', {x:X(k*24 + 12), y:H-1, 'text-anchor':'middle', 'font-size':10, fill:'var(--muted)'}); tx.textContent = dLabel(d, {weekday:'short'}); svg.append(tx); });
+  const hit = sv('rect', {x:0, y:0, width:W, height:H, fill:'transparent', style:'cursor:pointer'});
+  hit.addEventListener('click', e => { const r = svg.getBoundingClientRect(); $('p-slider').value = Math.round(((e.clientX - r.left) * W / r.width - pad) / (W - 2*pad) * (h.length - 1)); showHour(); });
+  svg.append(hit);
+  box.replaceChildren(svg);
+}
+
+$('p-slider').addEventListener('input', showHour);
+$('p-now').addEventListener('click', () => { $('p-slider').value = nowIndex(); showHour(); });
+const _render = render;
+render = function () { _render(); markCity(); };
+markCity();
+const savedHome = store.get('terai-home');
+if (savedHome) { showHome(savedHome); pickPlace(savedHome.lat, savedHome.lon, 'My home', {noPin:true}); }
+else if (DATA.cities[state.city]) pickPlace(...DATA.cities[state.city], state.city, {noPin:true});
+
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renderChart(rows()), 120); });
+</script>
+</body>
+</html>

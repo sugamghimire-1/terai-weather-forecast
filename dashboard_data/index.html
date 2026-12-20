@@ -1,0 +1,404 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.tf{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.tf-eyebrow{font-size:var(--cds-font-size-caption);letter-spacing:.12em;text-transform:uppercase;color:var(--color-fg-muted);margin:0 0 var(--cds-gap-xs)}
+.tf-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1.15;margin:0}
+.tf-lede{color:var(--color-fg-muted);margin:var(--cds-gap-sm) 0 0;max-width:640px}
+.tf-lede b{color:var(--color-fg);font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.tf-pills{display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs)}
+.tf-pill{border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);border-radius:999px;padding:5px 14px;font:inherit;font-size:var(--cds-font-size-body);cursor:pointer}
+.tf-pill:hover{border-color:var(--color-fg-muted)}
+.tf-pill[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.tf-pill:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.tf-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.tf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--cds-gap-md)}
+.tf-src{display:flex;align-items:center;gap:var(--cds-gap-xs);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);margin:0}
+.tf-dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.tf-temps{display:flex;align-items:baseline;gap:var(--cds-gap-sm);margin:var(--cds-gap-sm) 0 var(--cds-gap-xs);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.tf-hi{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1}
+.tf-lo{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-heading);color:var(--color-fg-muted)}
+.tf-unit{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.tf-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-sm)}
+.tf-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.tf-two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--cds-gap-md)}
+@container (max-width: 760px){.tf-two{grid-template-columns:1fr}}
+@media (max-width: 860px){.tf-two{grid-template-columns:1fr}}
+.tf-map,.tf-chart{position:relative;min-height:300px}
+.tf-map svg,.tf-chart svg{display:block}
+.tf-map svg text,.tf-chart svg text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.tf-prov{fill:var(--color-bg);stroke:var(--cds-chart-axis);stroke-width:1;cursor:default}
+.tf-prov:hover{fill:var(--cds-chart-grid)}
+.tf-city{cursor:pointer}
+.tf-city:focus{outline:none}
+.tf-city:focus-visible circle{stroke:var(--color-fg);stroke-width:3}
+.tf-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:3}
+.tf-tip div{color:var(--cds-text-secondary);display:flex;gap:6px;align-items:center}
+.tf-tip .v{color:var(--color-fg);margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}
+.tf-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin-bottom:var(--cds-gap-sm)}
+.tf-legend button{background:none;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:2px 10px;color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.tf-legend button[aria-pressed="true"]{text-decoration:underline}
+.tf-legend button:focus{outline:none}
+.tf-legend button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.tf-toggle{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden;margin-bottom:var(--cds-gap-sm)}
+.tf-toggle button{border:0;background:none;color:var(--color-fg-muted);font:inherit;font-size:var(--cds-font-size-caption);padding:4px 12px;cursor:pointer}
+.tf-toggle button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.tf-acc-row{display:grid;grid-template-columns:36px 1fr;gap:var(--cds-gap-sm);align-items:center;margin:var(--cds-gap-sm) 0}
+.tf-acc-day{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.tf-bar{height:9px;border-radius:5px;margin:3px 0}
+.tf-bar-lbl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.tf-win{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-sm) 0 0;padding-top:var(--cds-gap-sm);border-top:1px solid var(--color-border-line)}
+.tf-win b{color:var(--color-ok)}
+.tf-table-wrap{overflow-x:auto}
+.tf-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tf-table th,.tf-table td{padding:8px 10px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.tf-table th:first-child,.tf-table td:first-child{text-align:left}
+.tf-table thead th{font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.tf-table tr.tf-today td{font-weight:var(--cds-font-weight-medium);background:var(--cds-chart-grid)}
+.tf-table tr.tf-past td{color:var(--color-fg-muted)}
+</style>
+
+<div class="tf">
+  <header id="top">
+    <p class="tf-eyebrow">Terai, Nepal · daily temperature</p>
+    <h1 class="tf-title">Terai temperature forecast</h1>
+    <p class="tf-lede">Today in <b data-draw="cityname">—</b>, our model expects a high of <b data-draw="today" data-col="model_max">—</b>°C and a low of <b data-draw="today" data-col="model_min">—</b>°C. Open-Meteo says <b data-draw="today" data-col="openmeteo_max">—</b>° / <b data-draw="today" data-col="openmeteo_min">—</b>°.</p>
+  </header>
+
+  <nav class="tf-pills" aria-label="City" data-draw="pills" data-source="forecast"></nav>
+
+  <div class="tf-cards" id="today-cards" data-embeddable>
+    <div class="tf-card" id="card-model">
+      <p class="tf-src"><i class="tf-dot" data-sw="0"></i>Our model · today</p>
+      <div class="tf-temps"><span class="tf-hi"><span data-draw="today" data-col="model_max">—</span>°</span><span class="tf-lo"><span data-draw="today" data-col="model_min">—</span>°</span><span class="tf-unit">high / low</span></div>
+      <p class="tf-note">Learned from 26 years of NASA POWER daily data.</p>
+    </div>
+    <div class="tf-card" id="card-openmeteo">
+      <p class="tf-src"><i class="tf-dot" data-sw="1"></i>Open-Meteo · today</p>
+      <div class="tf-temps"><span class="tf-hi"><span data-draw="today" data-col="openmeteo_max">—</span>°</span><span class="tf-lo"><span data-draw="today" data-col="openmeteo_min">—</span>°</span><span class="tf-unit">high / low</span></div>
+      <p class="tf-note">Physics-based weather model.</p>
+    </div>
+    <div class="tf-card" id="card-owm">
+      <p class="tf-src"><i class="tf-dot" data-sw="2"></i>OpenWeatherMap · today</p>
+      <div class="tf-temps"><span class="tf-hi"><span data-draw="today" data-col="owm_max">—</span>°</span><span class="tf-lo"><span data-draw="today" data-col="owm_min">—</span>°</span><span class="tf-unit">high / low</span></div>
+      <p class="tf-note">Today's low covers only the hours left in the day.</p>
+    </div>
+  </div>
+
+  <div class="tf-two">
+    <section class="tf-card" id="map-card" data-embeddable>
+      <h2 class="tf-h2">Nepal's provinces and our 7 Terai cities</h2>
+      <p class="tf-note">Each dot shows that city's forecast high for today from our model. Click a dot to switch the whole page to that city.</p>
+      <div class="tf-map dash-skeleton" data-draw="map" data-source="nepal forecast"></div>
+    </section>
+    <section class="tf-card" id="forecast-chart" data-embeddable>
+      <h2 class="tf-h2">Next days, three forecasts</h2>
+      <p class="tf-note">Solid lines are daytime highs, dashed are night lows (°C). Today is shaded.</p>
+      <div class="tf-legend" id="tf-legend">
+        <button type="button" data-src="model" aria-pressed="false"><i class="tf-dot" data-sw="0"></i>Our model</button>
+        <button type="button" data-src="openmeteo" aria-pressed="false"><i class="tf-dot" data-sw="1"></i>Open-Meteo</button>
+        <button type="button" data-src="owm" aria-pressed="false"><i class="tf-dot" data-sw="2"></i>OpenWeatherMap</button>
+      </div>
+      <div class="tf-chart dash-skeleton" data-draw="chart" data-source="forecast"></div>
+    </section>
+  </div>
+
+  <div class="tf-two">
+    <section class="tf-card" id="forecast-table">
+      <h2 class="tf-h2">Forecast table (°C)</h2>
+      <p class="tf-note">Our model starts from the last day of NASA data, which runs about 3 days behind.</p>
+      <div class="tf-table-wrap">
+        <table class="tf-table" data-source="forecast" data-row-key="city,date">
+          <thead><tr>
+            <th data-field="date">Date</th>
+            <th data-field="model_max">Model high</th><th data-field="model_min">Model low</th>
+            <th data-field="openmeteo_max">Open-Meteo high</th><th data-field="openmeteo_min">Open-Meteo low</th>
+            <th data-field="owm_max">OWM high</th><th data-field="owm_min">OWM low</th>
+          </tr></thead>
+          <tbody data-draw="ftable"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="tf-card" id="accuracy" data-embeddable>
+      <h2 class="tf-h2">How good is our model?</h2>
+      <p class="tf-note">Average error (°C) on 2024–2026 days it never saw while training, against simply guessing "same as today". Shorter is better.</p>
+      <div class="tf-toggle" role="group" aria-label="Temperature">
+        <button type="button" data-t="tmax" aria-pressed="true">Highs</button>
+        <button type="button" data-t="tmin" aria-pressed="false">Lows</button>
+      </div>
+      <div data-draw="acc" data-source="accuracy"></div>
+      <div class="tf-legend"><span class="tf-src"><i class="tf-dot" data-sw="0"></i>Our model</span><span class="tf-src"><i class="tf-dot" style="background:var(--cds-chart-muted)"></i>"Same as today"</span></div>
+      <p class="tf-win">Five days out, our model's error is <b><span data-draw="gain">—</span>% smaller</b> than guessing no change.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+window.tf = window.tf || {city: null, t: 'tmax', picked: new Set(), hover: null};
+const S = window.tf;
+const SRC = ['model', 'openmeteo', 'owm'];
+const NAMES = {model: 'Our model', openmeteo: 'Open-Meteo', owm: 'OpenWeatherMap'};
+const fmt = (v) => (v == null || v === '' ? '–' : (+v).toFixed(1));
+const parse = d3.utcParse('%Y-%m-%d');
+const dayFmt = d3.utcFormat('%a %d %b');
+const todayNPT = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Kathmandu'}).format(new Date());
+const enc = encodeURIComponent;
+const ALL = ['pills', 'cityname', 'today', 'map', 'chart', 'ftable', 'acc', 'gain'];
+const redraw = () => ALL.forEach((n) => dash.draw(n));
+const curCity = () => {
+  const d = dash.data('forecast');
+  if (!S.city && d.status === 'ok' && d.data.length) S.city = d.data[0].city;
+  return S.city;
+};
+const cityRows = () => {
+  const d = dash.data('forecast');
+  if (d.status !== 'ok') return null;
+  const c = curCity();
+  return d.data.filter((r) => r.city === c).sort((a, b) => a.date.localeCompare(b.date));
+};
+const focused = () => (S.hover ? new Set([S.hover]) : S.picked.size ? S.picked : null);
+
+dash.calc('gain5', {
+  title: 'Model improvement five days out',
+  description: 'How much smaller our model\'s 5-day-ahead error is than the "same as today" guess, per city and temperature, in percent.',
+  inputs: ['accuracy'],
+  fn: (accuracy) => accuracy.filter((r) => +r.days_ahead === 5)
+    .map((r) => ({city: r.city, target: r.target, pct: Math.round((1 - r.model_mae / r.naive_mae) * 100)})),
+});
+
+document.querySelectorAll('[data-sw]').forEach((d) => { d.style.background = dash.colors[+d.dataset.sw]; });
+document.querySelectorAll('#tf-legend button').forEach((b) => {
+  const k = b.dataset.src;
+  b.addEventListener('mouseenter', () => { S.hover = k; dash.draw('chart'); });
+  b.addEventListener('mouseleave', () => { S.hover = null; dash.draw('chart'); });
+  b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { S.hover = k; dash.draw('chart'); } });
+  b.addEventListener('blur', () => { S.hover = null; dash.draw('chart'); });
+  b.addEventListener('click', () => {
+    S.picked.has(k) ? S.picked.delete(k) : S.picked.add(k);
+    b.setAttribute('aria-pressed', String(S.picked.has(k)));
+    dash.draw('chart');
+  });
+});
+document.querySelectorAll('.tf-toggle button').forEach((b) => b.addEventListener('click', () => {
+  S.t = b.dataset.t;
+  document.querySelectorAll('.tf-toggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  dash.draw('acc'); dash.draw('gain');
+}));
+
+dash.draw('pills', (el) => {
+  const d = dash.data('forecast');
+  if (d.status !== 'ok') { el.replaceChildren(); return; }
+  const c = curCity();
+  el.replaceChildren(...[...new Set(d.data.map((r) => r.city))].map((name) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tf-pill'; b.textContent = name;
+    b.setAttribute('aria-pressed', String(name === c));
+    b.onclick = () => { S.city = name; redraw(); };
+    return b;
+  }));
+});
+
+dash.draw('cityname', (el) => { el.textContent = curCity() || '—'; });
+
+dash.draw('today', (el) => {
+  const rows = cityRows();
+  const col = el.dataset.col;
+  if (!rows) { el.textContent = '—'; return; }
+  const r = rows.find((x) => x.date === todayNPT());
+  el.textContent = r ? fmt(r[col]) : '–';
+  el.setAttribute('data-source', 'forecast');
+  el.setAttribute('data-field', col);
+  if (r) el.setAttribute('data-where', `city=${enc(r.city)}&date=${r.date}`);
+});
+
+dash.draw('map', (el) => {
+  const geo = dash.data('nepal'), fc = dash.data('forecast');
+  const st = [geo.status, fc.status];
+  if (!st.includes('loading')) el.classList.remove('dash-skeleton');
+  if (st.includes('error')) { el.textContent = 'Could not load the map.'; return; }
+  if (geo.status !== 'ok' || fc.status !== 'ok' || !geo.data || !geo.data.features) { el.textContent = '—'; return; }
+  const W = Math.max(280, el.clientWidth || 600);
+  const proj = d3.geoMercator().fitWidth(W - 8, geo.data);
+  const path = d3.geoPath(proj);
+  const b = path.bounds(geo.data);
+  const H = Math.ceil(b[1][1] + 46);
+  proj.translate([proj.translate()[0] + 4, proj.translate()[1] + 4]);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Map of Nepal\'s seven provinces with the seven Terai cities this dashboard forecasts');
+  const tip = document.createElement('div');
+  tip.className = 'tf-tip'; tip.hidden = true;
+  const place = (x, y) => {
+    tip.hidden = false;
+    const w = tip.offsetWidth;
+    tip.style.left = `${Math.max(0, Math.min(W - w, x - w / 2))}px`;
+    tip.style.top = `${Math.max(0, y - tip.offsetHeight - 12)}px`;
+  };
+  svg.append('g').selectAll('path').data(geo.data.features).join('path')
+    .attr('class', 'tf-prov').attr('d', path)
+    .on('pointermove', (ev, f) => {
+      const [x, y] = d3.pointer(ev, el);
+      const s = document.createElement('strong'); s.textContent = `${f.properties.name} Province`;
+      tip.replaceChildren(s); place(x, y);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  const t = todayNPT(), c = curCity();
+  const pos = {};
+  fc.data.forEach((r) => { if (r.lat != null) pos[r.city] = [r.lon, r.lat]; });
+  const cities = [...new Set(fc.data.map((r) => r.city))].map((name) => {
+    const r = fc.data.find((q) => q.city === name && q.date === t) || {};
+    return {name, lonlat: pos[name], r};
+  }).filter((x) => x.lonlat);
+  const g = svg.append('g').selectAll('g').data(cities).join('g')
+    .attr('class', 'tf-city').attr('tabindex', 0).attr('role', 'button')
+    .attr('aria-label', (d) => `${d.name}: our model's high today ${fmt(d.r.model_max)}°C`)
+    .attr('transform', (d) => `translate(${proj(d.lonlat)})`)
+    .on('click', (ev, d) => { S.city = d.name; redraw(); })
+    .on('keydown', (ev, d) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); S.city = d.name; redraw(); } })
+    .on('pointerenter', (ev, d) => {
+      const [x, y] = proj(d.lonlat);
+      const s = document.createElement('strong'); s.textContent = d.name;
+      tip.replaceChildren(s, ...SRC.map((k) => {
+        const dv = document.createElement('div');
+        const dot = document.createElement('i'); dot.className = 'tf-dot'; dot.style.background = dash.colors[SRC.indexOf(k)];
+        const v = document.createElement('span'); v.className = 'v'; v.textContent = `${fmt(d.r[`${k}_max`])}° / ${fmt(d.r[`${k}_min`])}°`;
+        dv.append(dot, NAMES[k], v); return dv;
+      }));
+      place(x, y);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  g.append('circle').attr('r', (d) => (d.name === c ? 9 : 6))
+    .style('fill', (d) => (d.name === c ? 'var(--color-fg)' : dash.colors[0]))
+    .style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+  g.append('text').attr('y', -12).attr('text-anchor', 'middle')
+    .style('font-weight', (d) => (d.name === c ? 600 : 400))
+    .style('fill', 'var(--color-fg)')
+    .text((d) => `${fmt(d.r.model_max)}°`);
+  // keep the end labels inside the map
+  el.replaceChildren(svg.node(), tip);
+  svg.selectAll('.tf-city text').each(function () {
+    const bb = this.getBBox(), m = this.parentNode.transform.baseVal.consolidate().matrix;
+    if (m.e + bb.x < 0) this.setAttribute('x', -(m.e + bb.x));
+    if (m.e + bb.x + bb.width > W) this.setAttribute('x', W - (m.e + bb.x + bb.width));
+  });
+});
+
+dash.draw('chart', (el) => {
+  const st = dash.data('forecast').status;
+  if (st !== 'loading') el.classList.remove('dash-skeleton');
+  if (st === 'error') { el.textContent = 'Could not load the forecast data.'; return; }
+  const rows = cityRows();
+  if (!rows) { el.textContent = '—'; return; }
+  const W = Math.max(280, el.clientWidth || 600), H = 300, m = {t: 12, r: 34, b: 28, l: 40};
+  const series = [];
+  SRC.forEach((s, i) => ['max', 'min'].forEach((k) => {
+    const pts = rows.filter((r) => r[`${s}_${k}`] != null).map((r) => ({d: parse(r.date), v: +r[`${s}_${k}`]}));
+    if (pts.length) series.push({s, i, k, pts});
+  }));
+  const all = series.flatMap((x) => x.pts);
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => parse(r.date))).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([d3.min(all, (p) => p.v) - 1, d3.max(all, (p) => p.v) + 1]).nice().range([H - m.b, m.t]);
+  const step = (W - m.l - m.r) / Math.max(1, rows.length - 1);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Daily high and low forecasts for ${curCity()} from our model, Open-Meteo and OpenWeatherMap`);
+  const t = todayNPT();
+  if (rows.some((r) => r.date === t)) {
+    svg.append('rect').attr('x', x(parse(t)) - step / 2).attr('y', m.t).attr('width', step).attr('height', H - m.t - m.b)
+      .style('fill', 'var(--cds-chart-grid)').style('opacity', 0.6);
+  }
+  svg.append('g').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((d) => `${d}°`))
+    .call((g) => g.select('.domain').remove())
+    .call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 80))).tickFormat(d3.utcFormat('%d %b')))
+    .call((g) => g.selectAll('.domain, line').style('stroke', 'var(--cds-chart-axis)'));
+  const f = focused();
+  const line = d3.line().x((p) => x(p.d)).y((p) => y(p.v));
+  series.forEach((sr) => {
+    const on = !f || f.has(sr.s);
+    svg.append('path').datum(sr.pts).attr('d', line).attr('fill', 'none')
+      .style('stroke', dash.colors[sr.i]).attr('stroke-width', f && on ? 3 : 2.2)
+      .attr('stroke-dasharray', sr.k === 'min' ? '6 5' : null).style('opacity', on ? 1 : 0.2);
+    svg.append('g').selectAll('circle').data(sr.pts).join('circle')
+      .attr('cx', (p) => x(p.d)).attr('cy', (p) => y(p.v)).attr('r', 3.5)
+      .style('fill', 'var(--color-panel)').style('stroke', dash.colors[sr.i]).attr('stroke-width', 2)
+      .style('opacity', on ? 1 : 0.2);
+  });
+  const vline = svg.append('line').attr('y1', m.t).attr('y2', H - m.b)
+    .style('stroke', 'var(--cds-chart-reference)').style('opacity', 0);
+  const tip = document.createElement('div');
+  tip.className = 'tf-tip'; tip.hidden = true;
+  svg.append('rect').attr('x', m.l - step / 2).attr('y', m.t).attr('width', W - m.l - m.r + step).attr('height', H - m.t - m.b)
+    .attr('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const i = Math.max(0, Math.min(rows.length - 1, Math.round((d3.pointer(ev)[0] - m.l) / step)));
+      const r = rows[i], X = x(parse(r.date));
+      vline.attr('x1', X).attr('x2', X).style('opacity', 1);
+      const h = document.createElement('strong');
+      h.textContent = dayFmt(parse(r.date)) + (r.date === t ? ' · today' : '');
+      tip.replaceChildren(h, ...SRC.map((s, k) => {
+        const dv = document.createElement('div');
+        const dot = document.createElement('i'); dot.className = 'tf-dot'; dot.style.background = dash.colors[k];
+        const v = document.createElement('span'); v.className = 'v'; v.textContent = `${fmt(r[`${s}_max`])}° / ${fmt(r[`${s}_min`])}°`;
+        dv.append(dot, NAMES[s], v); return dv;
+      }));
+      tip.hidden = false;
+      const w = tip.offsetWidth;
+      tip.style.left = `${X + 12 + w > W ? X - 12 - w : X + 12}px`;
+      tip.style.top = `${m.t}px`;
+    })
+    .on('pointerleave', () => { tip.hidden = true; vline.style('opacity', 0); });
+  el.replaceChildren(svg.node(), tip);
+});
+
+dash.draw('ftable', (tb) => {
+  const rows = cityRows();
+  if (!rows) { tb.replaceChildren(); return; }
+  const t = todayNPT();
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = `${enc(r.city)},${enc(r.date)}`;
+    tr.className = r.date === t ? 'tf-today' : r.date < t ? 'tf-past' : '';
+    [dayFmt(parse(r.date)) + (r.date === t ? ' · today' : '')]
+      .concat(['model_max', 'model_min', 'openmeteo_max', 'openmeteo_min', 'owm_max', 'owm_min'].map((c) => fmt(r[c])))
+      .forEach((c) => { const td = document.createElement('td'); td.textContent = c; tr.append(td); });
+    return tr;
+  }));
+});
+
+dash.draw('acc', (el) => {
+  const d = dash.data('accuracy');
+  if (d.status === 'error') { el.textContent = 'Could not load the accuracy data.'; return; }
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const c = curCity();
+  const rows = d.data.filter((r) => r.city === c && r.target === S.t).sort((a, b) => a.days_ahead - b.days_ahead);
+  const max = d3.max(rows, (r) => Math.max(+r.model_mae, +r.naive_mae)) || 1;
+  el.replaceChildren(...rows.map((r) => {
+    const row = document.createElement('div'); row.className = 'tf-acc-row';
+    const day = document.createElement('div'); day.className = 'tf-acc-day'; day.textContent = `+${r.days_ahead}d`;
+    const wrap = document.createElement('div');
+    const b1 = document.createElement('div'); b1.className = 'tf-bar'; b1.style.width = `${(r.model_mae / max) * 100}%`; b1.style.background = dash.colors[0];
+    const b2 = document.createElement('div'); b2.className = 'tf-bar'; b2.style.width = `${(r.naive_mae / max) * 100}%`; b2.style.background = 'var(--cds-chart-muted)';
+    const lbl = document.createElement('div'); lbl.className = 'tf-bar-lbl';
+    const where = `city=${enc(r.city)}&days_ahead=${r.days_ahead}&target=${r.target}`;
+    const a = document.createElement('span'); a.textContent = `${(+r.model_mae).toFixed(2)}°`;
+    a.setAttribute('data-source', 'accuracy'); a.setAttribute('data-field', 'model_mae'); a.setAttribute('data-where', where);
+    const bb = document.createElement('span'); bb.textContent = `${(+r.naive_mae).toFixed(2)}°`;
+    bb.setAttribute('data-source', 'accuracy'); bb.setAttribute('data-field', 'naive_mae'); bb.setAttribute('data-where', where);
+    lbl.append(a, ' vs ', bb);
+    wrap.append(b1, b2, lbl); row.append(day, wrap);
+    return row;
+  }));
+});
+
+dash.draw('gain', (el) => {
+  const d = dash.data('gain5');
+  if (d.status !== 'ok' || !Array.isArray(d.data)) { el.textContent = '—'; return; }
+  const c = curCity();
+  const r = d.data.find((x) => x.city === c && x.target === S.t);
+  el.textContent = r ? String(r.pct) : '–';
+  el.setAttribute('data-source', 'gain5');
+  el.setAttribute('data-field', 'pct');
+  if (r) el.setAttribute('data-where', `city=${enc(r.city)}&target=${r.target}`);
+});
+</script>
